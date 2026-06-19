@@ -1,73 +1,125 @@
 using UnityEngine;
-using UnityEngine.UI; // Esto es obligatorio para controlar el componente Text
+using UnityEngine.UI;
 
 public class PlayerInteraction : MonoBehaviour
 {
     [Header("Configuración del Raycast")]
-    public float interactionDistance = 4f; // Distancia máxima para interactuar
-    public LayerMask interactableLayer;    // Capa con la que va a chocar el Raycast
+    public float interactionDistance = 4f;
+    public LayerMask interactableLayer;
 
     [Header("Referencias de UI")]
-    public Text uiPromptText; // Arrastraremos el texto acá
+    public Text uiPromptText;
 
     private Camera mainCamera;
+    private PlayerStatus playerStatus;
+    private PlayerMovement playerMovement;
+
+    private bool isCurrentlyHiding = false;
+    private Vector3 positionBeforeHiding;
 
     void Start()
     {
-        // Buscamos la cámara hija del jugador
         mainCamera = GetComponentInChildren<Camera>();
-
-        // Nos aseguramos de que el texto empiece apagado
-        if (uiPromptText != null)
-        {
-            uiPromptText.gameObject.SetActive(false);
-        }
+        playerStatus = GetComponent<PlayerStatus>();
+        playerMovement = GetComponent<PlayerMovement>();
+        if (uiPromptText != null) uiPromptText.gameObject.SetActive(false);
     }
 
     void Update()
     {
-        // Creamos un rayo que sale desde el centro de la pantalla hacia adelante
-        Ray ray = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
-        RaycastHit hit;
-
-        // Lanzamos el Raycast físico
-        if (Physics.Raycast(ray, out hit, interactionDistance, interactableLayer))
+        if (isCurrentlyHiding)
         {
-            // Si chocamos con algo en la capa "Interactable", encendemos el texto
             if (uiPromptText != null)
             {
                 uiPromptText.gameObject.SetActive(true);
+                uiPromptText.text = "Presiona [E] para salir del escondite";
             }
 
-            // Si además el jugador presiona la tecla E...
             if (Input.GetKeyDown(KeyCode.E))
             {
-                DestroyObject(hit.collider.gameObject);
+                ExitHiding();
+            }
+            return;
+        }
+
+        Ray ray = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
+        RaycastHit hit;
+
+        if (Physics.Raycast(ray, out hit, interactionDistance, interactableLayer))
+        {
+            if (uiPromptText != null) uiPromptText.gameObject.SetActive(true);
+
+            // DETECTAR TALISMÁN
+            if (hit.collider.name.Contains("Talisman"))
+            {
+                if (uiPromptText != null) uiPromptText.text = "Presiona [E] para destruir el talismán";
+
+                if (Input.GetKeyDown(KeyCode.E))
+                {
+                    DestroyTalisman(hit.collider.gameObject);
+                }
+            }
+            // DETECTAR ARBUSTO/ESCONDITE
+            else if (hit.collider.GetComponent<HidingSpot>())
+            {
+                if (uiPromptText != null) uiPromptText.text = "Presiona [E] para esconderse";
+
+                if (Input.GetKeyDown(KeyCode.E))
+                {
+                    Hide(hit.collider.GetComponent<HidingSpot>());
+                }
             }
         }
         else
         {
-            // Si no estamos mirando ningún objeto interactuable, apagamos el texto
-            if (uiPromptText != null)
-            {
-                uiPromptText.gameObject.SetActive(false);
-            }
+            if (uiPromptText != null) uiPromptText.gameObject.SetActive(false);
         }
     }
 
-    void DestroyObject(GameObject obj)
+    void DestroyTalisman(GameObject talisman)
     {
-        Debug.Log("Destruiste el objeto: " + obj.name);
+        if (uiPromptText != null) uiPromptText.gameObject.SetActive(false);
+        Destroy(talisman);
+        Debug.Log("Talismán destruído.");
 
-        // Apagamos el texto de la UI inmediatamente para que no se quede colgado
-        if (uiPromptText != null)
+        // PROGRESIÓN (Warning amarillo solucionado usando FindFirstObjectByType)
+        AdvancedEnemyAI enemyAI = Object.FindFirstObjectByType<AdvancedEnemyAI>();
+        if (enemyAI != null)
         {
-            uiPromptText.gameObject.SetActive(false);
+            enemyAI.IncreaseDifficulty();
+        }
+    }
+
+    void Hide(HidingSpot hidingSpot)
+    {
+        isCurrentlyHiding = true;
+        playerStatus.isHiding = true;
+        positionBeforeHiding = transform.position;
+
+        // FRENAR LA INERCIA FÍSICA EN SECO
+        Rigidbody rb = GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
         }
 
-        // Destruimos el talismán
-        Destroy(obj);
+        if (hidingSpot.hidePosition != null)
+            transform.position = hidingSpot.hidePosition.position;
+        else
+            transform.position = hidingSpot.transform.position;
 
-        // NOTA PARA MAÑANA: Acá sumaremos un contador para activar el escape sequence final
+        if (playerMovement != null) playerMovement.canMove = false;
+    }
+
+    void ExitHiding()
+    {
+        isCurrentlyHiding = false;
+        playerStatus.isHiding = false;
+
+        transform.position = positionBeforeHiding;
+
+        if (playerMovement != null) playerMovement.canMove = true;
+        if (uiPromptText != null) uiPromptText.gameObject.SetActive(false);
     }
 }
