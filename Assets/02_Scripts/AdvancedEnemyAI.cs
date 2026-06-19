@@ -57,9 +57,15 @@ public class AdvancedEnemyAI : MonoBehaviour
         else
         {
             // ESTADO: DEAMBULAR / PATRULLAR
+            // NUEVO: Si nos venía persiguiendo pero el jugador se acaba de esconder, borramos su destino
+            if (playerStatus.isHiding && agent.hasPath && Vector3.Distance(agent.destination, playerTransform.position) < 2f)
+            {
+                agent.ResetPath(); // Frena al monstruo en seco para que no atraviese el arbusto
+            }
+
             if (!agent.hasPath || agent.remainingDistance < 1.5f)
             {
-                FindNewPatrolPoint();
+                FindNewPatrolPoint(); // Busca una nueva ruta lejos de ahí
             }
         }
     }

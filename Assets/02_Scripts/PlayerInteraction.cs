@@ -10,6 +10,9 @@ public class PlayerInteraction : MonoBehaviour
     [Header("Referencias de UI")]
     public Text uiPromptText;
 
+    [Header("Efectos")]
+    public GameObject explosionPrefab;
+
     private Camera mainCamera;
     private PlayerStatus playerStatus;
     private PlayerMovement playerMovement;
@@ -78,6 +81,12 @@ public class PlayerInteraction : MonoBehaviour
 
     void DestroyTalisman(GameObject talisman)
     {
+        if (explosionPrefab != null)
+        {
+            // Instanciamos las partículas exactamente donde estaba el cubo talismán
+            Instantiate(explosionPrefab, talisman.transform.position, Quaternion.identity);
+        }
+
         if (uiPromptText != null) uiPromptText.gameObject.SetActive(false);
         Destroy(talisman);
         Debug.Log("Talismán destruído.");
