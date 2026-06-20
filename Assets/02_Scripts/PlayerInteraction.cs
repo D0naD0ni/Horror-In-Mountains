@@ -19,6 +19,8 @@ public class PlayerInteraction : MonoBehaviour
 
     private bool isCurrentlyHiding = false;
     private Vector3 positionBeforeHiding;
+    private Vector3 targetHidePosition; // NUEVO: Guarda la posicion fija del arbusto
+    private HidingSpot currentHidingSpot;
 
     void Start()
     {
@@ -32,6 +34,11 @@ public class PlayerInteraction : MonoBehaviour
     {
         if (isCurrentlyHiding)
         {
+            // --- LA MAGIA ACÁ ---
+            // Clavamos tu posición para que la pendiente no te mueva, 
+            // pero como NO apagamos el script, la cámara se puede mover libremente.
+            transform.position = targetHidePosition;
+
             if (uiPromptText != null)
             {
                 uiPromptText.gameObject.SetActive(true);
@@ -83,24 +90,20 @@ public class PlayerInteraction : MonoBehaviour
     {
         if (explosionPrefab != null)
         {
-            // Instanciamos las partículas exactamente donde estaba el cubo talismán
             Instantiate(explosionPrefab, talisman.transform.position, Quaternion.identity);
         }
 
         if (uiPromptText != null) uiPromptText.gameObject.SetActive(false);
 
-        // --- LO NUEVO: LE AVISAMOS AL GAME MANAGER ---
         GameManager manager = Object.FindFirstObjectByType<GameManager>();
         if (manager != null)
         {
             manager.DestroyTalisman();
         }
 
-        // Destruimos el objeto físico
         Destroy(talisman);
         Debug.Log("Talismán destruído.");
 
-        // --- TU PROGRESIÓN ORIGINAL ---
         AdvancedEnemyAI enemyAI = Object.FindFirstObjectByType<AdvancedEnemyAI>();
         if (enemyAI != null)
         {
@@ -111,22 +114,30 @@ public class PlayerInteraction : MonoBehaviour
     void Hide(HidingSpot spot)
     {
         isCurrentlyHiding = true;
-
-        // 1. Guardamos dónde estábamos parados antes de escondernos
+        currentHidingSpot = spot;
         positionBeforeHiding = transform.position;
 
-        // 2. Calculamos la posición del arbusto pero MÁS ARRIBA para no caer al vacío
         Vector3 hidePosition = spot.transform.position;
-        hidePosition.y += 1.5f; // <--- ESTA ES LA MAGIA: Te sube 1.5 metros
+        hidePosition.y += 1.0f; // Ajuste de altura para no caer al vacío
+        targetHidePosition = hidePosition; // Guardamos la posición en la memoria
 
-        // 3. Apagamos las físicas del jugador temporalmente para evitar bugs de colisión
+        // Desactivamos colisiones para evitar tirones físicos
         CharacterController cc = GetComponent<CharacterController>();
         if (cc != null) cc.enabled = false;
 
-        // 4. Movemos al jugador adentro del arbusto
-        transform.position = hidePosition;
+        Rigidbody rb = GetComponent<Rigidbody>();
+        if (rb != null) rb.isKinematic = true;
 
-        // Le avisamos al sistema que estamos escondidos
+        // YA NO APAGAMOS EL SCRIPT DE MOVIMIENTO (Así la cámara sigue viva)
+
+        // Volvemos invisible el arbusto para el jugador
+        Renderer[] renderers = spot.GetComponentsInChildren<Renderer>();
+        foreach (Renderer r in renderers)
+        {
+            r.enabled = false;
+        }
+
+        transform.position = hidePosition;
         if (playerStatus != null) playerStatus.isHiding = true;
     }
 
@@ -134,17 +145,27 @@ public class PlayerInteraction : MonoBehaviour
     {
         isCurrentlyHiding = false;
 
-        // 1. Volvemos exactamente a la posición donde estábamos antes de escondernos
         transform.position = positionBeforeHiding;
 
-        // 2. Prendemos las físicas de nuevo
+        // Reactivamos las físicas normales
         CharacterController cc = GetComponent<CharacterController>();
         if (cc != null) cc.enabled = true;
 
-        // Le avisamos al sistema que salimos del escondite
-        if (playerStatus != null) playerStatus.isHiding = false;
+        Rigidbody rb = GetComponent<Rigidbody>();
+        if (rb != null) rb.isKinematic = false;
 
-        // Limpiamos el texto de la pantalla
+        // Volvemos a mostrar el arbusto en el mapa
+        if (currentHidingSpot != null)
+        {
+            Renderer[] renderers = currentHidingSpot.GetComponentsInChildren<Renderer>();
+            foreach (Renderer r in renderers)
+            {
+                r.enabled = true;
+            }
+            currentHidingSpot = null;
+        }
+
+        if (playerStatus != null) playerStatus.isHiding = false;
         if (uiPromptText != null) uiPromptText.gameObject.SetActive(false);
     }
 }

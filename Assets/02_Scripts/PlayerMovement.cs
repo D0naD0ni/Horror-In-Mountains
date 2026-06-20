@@ -1,65 +1,65 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Configuración de Movimiento")]
-    public float walkSpeed = 4.5f;
-    public float mouseSensitivity = 2f;
+    public float speed = 5f;
+    public float gravity = -9.81f;
 
-    [Header("Cámara (Arrastrar aquí el CameraPivot)")]
-    public Transform cameraPivot; // Apuntamos al pivote intermedio, no a Cinemachine directamente
+    [Header("Configuración de Cámara")]
+    public Transform cameraPivot; // ¡VITAL! Acá va tu objeto CameraPivot
+    public float mouseSensitivity = 200f;
+    private float xRotation = 0f;
 
-    private Rigidbody rb;
-    private float verticalLookRotation;
-    public bool canMove = true; // Controla si podemos caminar
+    private CharacterController controller;
+    private Vector3 velocity;
 
     void Start()
     {
-        rb = GetComponent<Rigidbody>();
+        controller = GetComponent<CharacterController>();
+
+        // Bloqueamos y ocultamos el mouse en el centro de la pantalla
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
 
     void Update()
     {
-        // Gira el cuerpo entero del jugador hacia los lados
-        transform.Rotate(Vector3.up * Input.GetAxis("Mouse X") * mouseSensitivity);
+        // 1. --- MIRAR CON EL MOUSE (Siempre activo, incluso en el arbusto) ---
+        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
+        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
 
-        // Calcula la rotación de la cabeza hacia arriba y abajo
-        verticalLookRotation -= Input.GetAxis("Mouse Y") * mouseSensitivity;
-        verticalLookRotation = Mathf.Clamp(verticalLookRotation, -85f, 85f);
+        xRotation -= mouseY;
+        xRotation = Mathf.Clamp(xRotation, -90f, 90f); // Para no romperte el cuello hacia atrás
 
-        // Aplicamos la rotación vertical al pivote de la cámara
         if (cameraPivot != null)
         {
-            // Usamos Quaternion.Euler, que es el estándar más seguro para rotaciones y no choca con Cinemachine
-            cameraPivot.localRotation = Quaternion.Euler(verticalLookRotation, 0f, 0f);
+            cameraPivot.localRotation = Quaternion.Euler(xRotation, 0f, 0f); // Mirar arriba/abajo
         }
-        else
+        transform.Rotate(Vector3.up * mouseX); // Girar el cuerpo izquierda/derecha
+
+        // 2. --- MOVER CON WASD Y GRAVEDAD (Con protección para el arbusto) ---
+        // Solo nos movemos y calculamos gravedad si el controlador no fue apagado por el arbusto
+        if (controller != null && controller.enabled)
         {
-            // Si te olvidaste de arrastrar el pivote en el Inspector, la consola te lo avisará en rojo
-            Debug.LogError("⚠️ FALTA ASIGNAR: Arrastra el objeto 'CameraPivot' al script PlayerMovement en el Inspector.");
+            float x = Input.GetAxis("Horizontal");
+            float z = Input.GetAxis("Vertical");
+
+            Vector3 move = transform.right * x + transform.forward * z;
+            controller.Move(move * speed * Time.deltaTime);
+
+            // Gravedad
+            if (!controller.isGrounded)
+            {
+                velocity.y += gravity * Time.deltaTime;
+            }
+            else if (velocity.y < 0)
+            {
+                velocity.y = -2f; // Mantiene al jugador pegado al suelo
+            }
+
+            controller.Move(velocity * Time.deltaTime);
         }
-    }
-
-    void FixedUpdate()
-    {
-        if (!canMove)
-        {
-            rb.linearVelocity = new Vector3(0, rb.linearVelocity.y, 0); // Frena en seco pero mantiene la gravedad
-            return;
-        }
-
-        float moveHorizontal = Input.GetAxisRaw("Horizontal");
-        float moveVertical = Input.GetAxisRaw("Vertical");
-
-        Vector3 moveDirection = (transform.forward * moveVertical + transform.right * moveHorizontal).normalized;
-
-        Vector3 targetVelocity = moveDirection * walkSpeed;
-        targetVelocity.y = rb.linearVelocity.y;
-
-        rb.linearVelocity = targetVelocity;
-
     }
 }

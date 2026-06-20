@@ -18,6 +18,13 @@ public class MainMenuController : MonoBehaviour
     public void QuitGame()
     {
         Debug.Log("Saliendo del juego...");
-        Application.Quit(); // Nota: Esto solo cierra el juego cuando ya está exportado (Build)
+
+#if UNITY_EDITOR
+        // Si estás jugando desde el Editor de Unity, esto apaga el botón de Play
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+            // Si el juego ya está compilado, esto cierra la aplicación de Windows
+            Application.Quit();
+#endif
     }
 }
