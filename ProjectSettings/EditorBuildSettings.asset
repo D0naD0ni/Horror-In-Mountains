@@ -9,8 +9,14 @@ EditorBuildSettings:
     path: Assets/01_Scenes/MainMenu.unity
     guid: b0bbf99ef6fa32e4b8b652f67f1b0b3d
   - enabled: 1
-    path: Assets/01_Scenes/SampleScene.unity
+    path: Assets/01_Scenes/GameScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/01_Scenes/VictoryScene.unity
+    guid: f2e8b4865d126924fbc1f3c86a1b2cf1
+  - enabled: 1
+    path: Assets/01_Scenes/GameOverScene.unity
+    guid: d0f0d500fcf19c147afcb0237f183571
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

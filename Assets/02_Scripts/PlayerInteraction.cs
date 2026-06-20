@@ -88,10 +88,19 @@ public class PlayerInteraction : MonoBehaviour
         }
 
         if (uiPromptText != null) uiPromptText.gameObject.SetActive(false);
+
+        // --- LO NUEVO: LE AVISAMOS AL GAME MANAGER ---
+        GameManager manager = Object.FindFirstObjectByType<GameManager>();
+        if (manager != null)
+        {
+            manager.DestroyTalisman();
+        }
+
+        // Destruimos el objeto físico
         Destroy(talisman);
         Debug.Log("Talismán destruído.");
 
-        // PROGRESIÓN (Warning amarillo solucionado usando FindFirstObjectByType)
+        // --- TU PROGRESIÓN ORIGINAL ---
         AdvancedEnemyAI enemyAI = Object.FindFirstObjectByType<AdvancedEnemyAI>();
         if (enemyAI != null)
         {
@@ -99,36 +108,43 @@ public class PlayerInteraction : MonoBehaviour
         }
     }
 
-    void Hide(HidingSpot hidingSpot)
+    void Hide(HidingSpot spot)
     {
         isCurrentlyHiding = true;
-        playerStatus.isHiding = true;
+
+        // 1. Guardamos dónde estábamos parados antes de escondernos
         positionBeforeHiding = transform.position;
 
-        // FRENAR LA INERCIA FÍSICA EN SECO
-        Rigidbody rb = GetComponent<Rigidbody>();
-        if (rb != null)
-        {
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
-        }
+        // 2. Calculamos la posición del arbusto pero MÁS ARRIBA para no caer al vacío
+        Vector3 hidePosition = spot.transform.position;
+        hidePosition.y += 1.5f; // <--- ESTA ES LA MAGIA: Te sube 1.5 metros
 
-        if (hidingSpot.hidePosition != null)
-            transform.position = hidingSpot.hidePosition.position;
-        else
-            transform.position = hidingSpot.transform.position;
+        // 3. Apagamos las físicas del jugador temporalmente para evitar bugs de colisión
+        CharacterController cc = GetComponent<CharacterController>();
+        if (cc != null) cc.enabled = false;
 
-        if (playerMovement != null) playerMovement.canMove = false;
+        // 4. Movemos al jugador adentro del arbusto
+        transform.position = hidePosition;
+
+        // Le avisamos al sistema que estamos escondidos
+        if (playerStatus != null) playerStatus.isHiding = true;
     }
 
     void ExitHiding()
     {
         isCurrentlyHiding = false;
-        playerStatus.isHiding = false;
 
+        // 1. Volvemos exactamente a la posición donde estábamos antes de escondernos
         transform.position = positionBeforeHiding;
 
-        if (playerMovement != null) playerMovement.canMove = true;
+        // 2. Prendemos las físicas de nuevo
+        CharacterController cc = GetComponent<CharacterController>();
+        if (cc != null) cc.enabled = true;
+
+        // Le avisamos al sistema que salimos del escondite
+        if (playerStatus != null) playerStatus.isHiding = false;
+
+        // Limpiamos el texto de la pantalla
         if (uiPromptText != null) uiPromptText.gameObject.SetActive(false);
     }
 }

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.SceneManagement; // NUEVO: Para poder reiniciar el nivel al morir
 
 [RequireComponent(typeof(NavMeshAgent))]
 public class AdvancedEnemyAI : MonoBehaviour
@@ -12,11 +13,16 @@ public class AdvancedEnemyAI : MonoBehaviour
     public float visionAngle = 50f;
     public LayerMask obstacleMask;
 
-    [Header("Mecánica de Teletransporte")]
-    public float timeBeforeTeleport = 25f;
+    [Header("Mecánica de Teletransporte (Paranoia)")]
+    public float timeBeforeTeleport = 120f; // Ajustado a 2 minutos
+    public int teleportsBeforeAttack = 3; // Al 3er salto, cae cerca
+    private int teleportCounter = 0;
+
+    [Header("Modo Furia (Escape Final)")]
+    public bool isEnraged = false; // El GameManager activa esto
 
     private Transform playerTransform;
-    private NavMeshAgent agent;
+    [HideInInspector] public NavMeshAgent agent; // Lo hacemos publico oculto para que el GameManager pueda subirle la velocidad
     private PlayerStatus playerStatus;
     private float teleportTimer;
 
@@ -39,6 +45,7 @@ public class AdvancedEnemyAI : MonoBehaviour
     {
         if (playerTransform == null) return;
 
+        // 1. LÓGICA DE TELETRANSPORTE
         teleportTimer -= Time.deltaTime;
         if (teleportTimer <= 0f)
         {
@@ -46,26 +53,31 @@ public class AdvancedEnemyAI : MonoBehaviour
             return;
         }
 
+        // 2. LÓGICA DE PERSECUCIÓN
         float distanceToPlayer = Vector3.Distance(transform.position, playerTransform.position);
 
-        if (distanceToPlayer <= visionRange && CanSeePlayer(distanceToPlayer) && !playerStatus.isHiding)
+        // NUEVO: Si está furioso (final del juego), ignora el escondite y va directo a matarte
+        if (isEnraged)
+        {
+            agent.SetDestination(playerTransform.position);
+        }
+        else if (distanceToPlayer <= visionRange && CanSeePlayer(distanceToPlayer) && !playerStatus.isHiding)
         {
             // ESTADO: PERSECUCIÓN
             agent.SetDestination(playerTransform.position);
-            teleportTimer = timeBeforeTeleport;
+            teleportTimer = timeBeforeTeleport; // Reiniciamos el tiempo si te está persiguiendo
         }
         else
         {
             // ESTADO: DEAMBULAR / PATRULLAR
-            // NUEVO: Si nos venía persiguiendo pero el jugador se acaba de esconder, borramos su destino
             if (playerStatus.isHiding && agent.hasPath && Vector3.Distance(agent.destination, playerTransform.position) < 2f)
             {
-                agent.ResetPath(); // Frena al monstruo en seco para que no atraviese el arbusto
+                agent.ResetPath();
             }
 
             if (!agent.hasPath || agent.remainingDistance < 1.5f)
             {
-                FindNewPatrolPoint(); // Busca una nueva ruta lejos de ahí
+                FindNewPatrolPoint();
             }
         }
     }
@@ -103,13 +115,25 @@ public class AdvancedEnemyAI : MonoBehaviour
 
     void TeleportToNewArea()
     {
-        Debug.Log("El monstruo se aburrió y se teletransportó a otra zona del mapa.");
+        teleportCounter++;
+        Vector3 targetPosition;
 
-        Vector3 randomPosition = Random.insideUnitSphere * 50f;
-        randomPosition += playerTransform.position;
+        // NUEVO: Lógica de paranoia vs ataque directo
+        if (isEnraged || teleportCounter >= teleportsBeforeAttack)
+        {
+            Debug.Log("El monstruo salta CERCA del jugador.");
+            targetPosition = playerTransform.position + Random.insideUnitSphere * 15f;
+            teleportCounter = 0; // Reinicia el contador
+        }
+        else
+        {
+            Debug.Log("El monstruo salta LEJOS para generar paranoia.");
+            Vector3 randomDirection = Random.insideUnitSphere.normalized;
+            targetPosition = playerTransform.position + (randomDirection * Random.Range(30f, 60f));
+        }
 
         NavMeshHit navHit;
-        if (NavMesh.SamplePosition(randomPosition, out navHit, 50f, NavMesh.AllAreas))
+        if (NavMesh.SamplePosition(targetPosition, out navHit, 20f, NavMesh.AllAreas)) // Radio ajustado para que no falle al buscar suelo
         {
             agent.Warp(navHit.position);
         }
@@ -117,12 +141,27 @@ public class AdvancedEnemyAI : MonoBehaviour
         teleportTimer = timeBeforeTeleport;
     }
 
-    // AQUÍ ADENTRO ESTÁ LA FUNCIÓN, COMO DEBE SER
+    // TU FUNCIÓN DE DIFICULTAD INTACTA
     public void IncreaseDifficulty()
     {
         agent.speed += 1.2f;
         visionRange += 3f;
         Debug.Log("¡La maldición aumenta! Nueva velocidad del monstruo: " + agent.speed);
+    }
+
+    // --- NUEVO: JUMPSCARE / GAME OVER ---
+    void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("Player"))
+        {
+            // Solo te atrapa si NO estás escondido (o si está en Modo Furia, donde el escondite ya no sirve)
+            if (!playerStatus.isHiding || isEnraged)
+            {
+                Debug.Log("¡JUMPSCARE TRIGGERED! Game Over.");
+                // Recarga la escena actual para volver a empezar
+                SceneManager.LoadScene("GameOverScene");
+            }
+        }
     }
 
     private void OnDrawGizmosSelected()
