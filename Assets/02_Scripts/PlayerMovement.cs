@@ -4,11 +4,11 @@ using UnityEngine;
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Configuración de Movimiento")]
-    public float speed = 5f;
+    public float speed = 7f;
     public float gravity = -9.81f;
 
     [Header("Configuración de Cámara")]
-    public Transform cameraPivot; // ¡VITAL! Acá va tu objeto CameraPivot
+    public Transform cameraPivot; 
     public float mouseSensitivity = 200f;
     private float xRotation = 0f;
 
@@ -26,12 +26,12 @@ public class PlayerMovement : MonoBehaviour
 
     void Update()
     {
-        // 1. --- MIRAR CON EL MOUSE (Siempre activo, incluso en el arbusto) ---
+        //  MIRAR CON EL MOUSE (Siempre activo, incluso en el arbusto) 
         float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
         float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
 
         xRotation -= mouseY;
-        xRotation = Mathf.Clamp(xRotation, -90f, 90f); // Para no romperte el cuello hacia atrás
+        xRotation = Mathf.Clamp(xRotation, -90f, 90f); 
 
         if (cameraPivot != null)
         {
@@ -39,7 +39,7 @@ public class PlayerMovement : MonoBehaviour
         }
         transform.Rotate(Vector3.up * mouseX); // Girar el cuerpo izquierda/derecha
 
-        // 2. --- MOVER CON WASD Y GRAVEDAD (Con protección para el arbusto) ---
+        // 2. --- MOVER CON WASD Y GRAVEDAD  ---
         // Solo nos movemos y calculamos gravedad si el controlador no fue apagado por el arbusto
         if (controller != null && controller.enabled)
         {

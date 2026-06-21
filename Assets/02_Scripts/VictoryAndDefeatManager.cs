@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 
 public class VictoryAndDefeatManager : MonoBehaviour
 {
-    // ESTO ES LO NUEVO: Apenas arranca esta pantalla, liberamos el mouse
+    // Apenas arranca esta pantalla, liberamos el mouse
     void Start()
     {
         Cursor.lockState = CursorLockMode.None;

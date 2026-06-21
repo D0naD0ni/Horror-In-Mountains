@@ -7,11 +7,11 @@ using System.Collections;
 public class AdvancedEnemyAI : MonoBehaviour
 {
     [Header("Configuración de Patrulla")]
-    public float patrolRadius = 30f;
+    public float patrolRadius = 100f;
 
     [Header("Configuración de Visión")]
-    public float visionRange = 18f;
-    public float visionAngle = 50f;
+    public float visionRange = 20f;
+    public float visionAngle = 180f;
     public LayerMask obstacleMask;
 
     [Header("Mecánica de Teletransporte (Paranoia)")]
@@ -207,19 +207,19 @@ public class AdvancedEnemyAI : MonoBehaviour
         }
     }
 
-    // --- SECUENCIA DE JUMPSCARE MEJORADA ---
+    // SECUENCIA DE JUMPSCARE 
     IEnumerator JumpscareRoutine()
     {
         isJumpscareActive = true;
 
-        // 1. Frenamos por completo al monstruo en el terreno
+        //  Frenamos por completo al monstruo en el terreno
         agent.isStopped = true;
         agent.velocity = Vector3.zero;
 
         if (musicSource != null) musicSource.Stop();
         if (footstepSource != null) footstepSource.Stop();
 
-        // 2. Congelamos scripts y físicas del jugador para evitar empujones
+        //  Congelamos scripts y físicas del jugador para evitar empujones
         PlayerMovement mov = null;
         if (playerStatus != null)
         {
@@ -230,7 +230,7 @@ public class AdvancedEnemyAI : MonoBehaviour
             if (cc != null) cc.enabled = false;
         }
 
-        // 3. Disparar animación (Por las dudas, intentamos los dos nombres posibles)
+        //  (Por las dudas, intentamos los dos nombres posibles)
         Animator anim = GetComponentInChildren<Animator>();
         if (anim != null)
         {
@@ -243,7 +243,7 @@ public class AdvancedEnemyAI : MonoBehaviour
             sfxSource.PlayOneShot(sfxGrito);
         }
 
-        // 4. NUEVO ENFOQUE: Rotamos el cuerpo y el pivote del jugador directamente hacia el monstruo
+        //  Rotamos el cuerpo y el pivote del jugador directamente hacia el monstruo
         if (playerTransform != null)
         {
             // Girar el cuerpo horizontalmente hacia el monstruo

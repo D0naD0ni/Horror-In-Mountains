@@ -1,5 +1,5 @@
 using UnityEngine;
-using UnityEngine.SceneManagement; // OBLIGATORIO para reiniciar niveles
+using UnityEngine.SceneManagement; // para reiniciar niveles
 
 public class EnemyAttack : MonoBehaviour
 {

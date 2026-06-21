@@ -3,11 +3,11 @@ using UnityEngine;
 public class AmbientAudio : MonoBehaviour
 {
     [Header("Fuentes de Audio")]
-    public AudioSource ambientLoopSource; // El viento constante
-    public AudioSource randomTensionSource; // El que tira los sonidos de miedo
+    public AudioSource ambientLoopSource; 
+    public AudioSource randomTensionSource; 
 
     [Header("Tensión Aleatoria")]
-    public AudioClip[] tensionClips; // Podés poner 1 o varios sonidos acá
+    public AudioClip[] tensionClips; 
     public float minWaitTime = 15f; // Tiempo mínimo entre sonidos
     public float maxWaitTime = 40f; // Tiempo máximo entre sonidos
 

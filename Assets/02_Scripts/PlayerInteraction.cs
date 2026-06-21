@@ -19,7 +19,7 @@ public class PlayerInteraction : MonoBehaviour
 
     private bool isCurrentlyHiding = false;
     private Vector3 positionBeforeHiding;
-    private Vector3 targetHidePosition; // NUEVO: Guarda la posicion fija del arbusto
+    private Vector3 targetHidePosition; // Guarda la posicion fija del arbusto
     private HidingSpot currentHidingSpot;
 
     void Start()
@@ -34,9 +34,6 @@ public class PlayerInteraction : MonoBehaviour
     {
         if (isCurrentlyHiding)
         {
-            // --- LA MAGIA ACÁ ---
-            // Clavamos tu posición para que la pendiente no te mueva, 
-            // pero como NO apagamos el script, la cámara se puede mover libremente.
             transform.position = targetHidePosition;
 
             if (uiPromptText != null)
@@ -128,7 +125,6 @@ public class PlayerInteraction : MonoBehaviour
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb != null) rb.isKinematic = true;
 
-        // YA NO APAGAMOS EL SCRIPT DE MOVIMIENTO (Así la cámara sigue viva)
 
         // Volvemos invisible el arbusto para el jugador
         Renderer[] renderers = spot.GetComponentsInChildren<Renderer>();

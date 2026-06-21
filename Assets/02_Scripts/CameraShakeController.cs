@@ -1,5 +1,5 @@
 using UnityEngine;
-using Unity.Cinemachine; // Usamos el nuevo espacio de nombres de la versión 3+
+using Unity.Cinemachine; 
 
 public class CameraShakeController : MonoBehaviour
 {
@@ -9,7 +9,7 @@ public class CameraShakeController : MonoBehaviour
     public float maxFrequency = 2.5f;
 
     [Header("Referencias de Cinemachine")]
-    public CinemachineCamera virtualCamera; // Actualizado al nuevo nombre de la versión 3+
+    public CinemachineCamera virtualCamera; 
 
     private Transform monsterTransform;
     private CinemachineBasicMultiChannelPerlin virtualCameraNoise;
@@ -18,7 +18,7 @@ public class CameraShakeController : MonoBehaviour
     {
         if (virtualCamera != null)
         {
-            // En Cinemachine 3+ se usa GetComponent estándar
+            
             virtualCameraNoise = virtualCamera.GetComponent<CinemachineBasicMultiChannelPerlin>();
         }
 
@@ -39,7 +39,7 @@ public class CameraShakeController : MonoBehaviour
         {
             float proximityFactor = 1f - (distanceToMonster / maxShakeDistance);
 
-            // En la nueva versión de Cinemachine, se eliminó el prefijo "m_"
+           
             virtualCameraNoise.AmplitudeGain = proximityFactor * maxAmplitude;
             virtualCameraNoise.FrequencyGain = proximityFactor * maxFrequency;
         }

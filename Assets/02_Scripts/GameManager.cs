@@ -6,13 +6,13 @@ using UnityEngine.AI; // Para poder modificar al NavMeshAgent directamente
 public class GameManager : MonoBehaviour
 {
     [Header("Objetivos y Dificultad")]
-    public int talismanesRestantes = 5;
+    public int talismanesRestantes = 10;
     private int talismanesTotales; // Para saber cuántos había al inicio
 
     [Header("Velocidad del Monstruo")]
     public NavMeshAgent agenteMonstruo; // Arrastra el NavMeshAgent de tu monstruo aquí
-    public float velocidadMinima = 3.5f; // Velocidad al inicio (lento)
-    public float velocidadMaxima = 7.5f; // Velocidad con 1 talismán (rápido pero justo)
+    public float velocidadMinima = 4f; // Velocidad al inicio 
+    public float velocidadMaxima = 9f; // Velocidad con 10 talismán 
 
     [Header("Secuencia Final")]
     public bool modoSupervivencia = false;
@@ -49,12 +49,12 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // Tu script del Talismán debe llamar a esta función
+    
     public void DestroyTalisman()
     {
         talismanesRestantes--;
 
-        // MATEMÁTICA PRO: Calcula el porcentaje de avance (de 0.0 a 1.0)
+        
         float porcentajeCompletado = 1.0f - ((float)talismanesRestantes / talismanesTotales);
 
         // Sube la velocidad del monstruo proporcionalmente sin pasarse del límite
